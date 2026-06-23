@@ -1,41 +1,61 @@
-class ITSetupAgent:
-    def process(self, message: str) -> str:
-        return (
-            "IT Setup:\n"
-            "- Your laptop will be ready on Day 1.\n"
-            "- Email and other accounts are created 24 hours before your start date.\n"
-            "- VPN instructions will be sent to your personal email before you start."
-        )
+import asyncio
+from copilot_client import ask_copilot
 
+class ITSetupAgent:
+    SYSTEM_PROMPT = (
+        "You are an IT onboarding specialist. "
+        "Answer questions about laptops, accounts, VPN, and access. "
+        "Be clear, friendly, and helpful."
+    )
+
+    def process(self, message: str) -> str:
+        prompt = f"{self.SYSTEM_PROMPT}\n\nNew hire question: {message}"
+        return asyncio.run(ask_copilot(prompt))
+
+
+import asyncio
+from copilot_client import ask_copilot
 
 class PoliciesBenefitsAgent:
-    def process(self, message: str) -> str:
-        return (
-            "Policies & Benefits:\n"
-            "- Full-time employees receive 15 days of PTO per year.\n"
-            "- We observe 10 company holidays.\n"
-            "- Medical, dental, and vision coverage begin on your start date."
-        )
+    SYSTEM_PROMPT = (
+        "You are an HR policies and benefits specialist. "
+        "Answer questions about PTO, holidays, insurance, and company policies. "
+        "Be clear, accurate, and friendly."
+    )
 
+    def process(self, message: str) -> str:
+        prompt = f"{self.SYSTEM_PROMPT}\n\nNew hire question: {message}"
+        return asyncio.run(ask_copilot(prompt))
+
+
+import asyncio
+from copilot_client import ask_copilot
 
 class TeamIntroAgent:
-    def process(self, message: str) -> str:
-        return (
-            "Team Introduction:\n"
-            "- You’ll join the Data Insights team.\n"
-            "- Your manager is Alex Rivera.\n"
-            "- The team focuses on analytics and reporting for internal stakeholders."
-        )
+    SYSTEM_PROMPT = (
+        "You are a team onboarding specialist. "
+        "You introduce new hires to their team, manager, and department. "
+        "Provide friendly, welcoming, and helpful answers."
+    )
 
+    def process(self, message: str) -> str:
+        prompt = f"{self.SYSTEM_PROMPT}\n\nNew hire question: {message}"
+        return asyncio.run(ask_copilot(prompt))
+
+
+import asyncio
+from copilot_client import ask_copilot
 
 class SchedulingAgent:
+    SYSTEM_PROMPT = (
+        "You are a scheduling and onboarding coordinator. "
+        "You help new hires with orientation times, meetings, and calendar-related questions. "
+        "Give clear, friendly, and helpful answers."
+    )
+
     def process(self, message: str) -> str:
-        return (
-            "Scheduling:\n"
-            "- New hire orientation is held every Monday at 9:00 AM.\n"
-            "- Your 1:1 with your manager will be scheduled in your first week.\n"
-            "- You can request extra meetings via the internal calendar system."
-        )
+        prompt = f"{self.SYSTEM_PROMPT}\n\nNew hire question: {message}"
+        return asyncio.run(ask_copilot(prompt))
 
 
 class CoordinatorAgent:
