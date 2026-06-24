@@ -1,0 +1,17 @@
+# docker-compose.yml
+# -------------------
+# Local testing before pushing to Azure.
+# Run: docker-compose up --build
+
+version: "3.9"
+
+services:
+  hr-onboarding-bot:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/logs   # persist logs on your machine
+    restart: unless-stopped

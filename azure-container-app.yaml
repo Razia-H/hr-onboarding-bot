@@ -1,0 +1,56 @@
+# azure-container-app.yaml
+# -------------------------
+# Azure Container Apps deployment manifest.
+#
+# Prerequisites (run once):
+#   az login
+#   az extension add --name containerapp --upgrade
+#   az provider register --namespace Microsoft.App
+#   az provider register --namespace Microsoft.OperationalInsights
+#
+# Deploy:
+#   az containerapp up \
+#     --name hr-onboarding-bot \
+#     --resource-group hr-onboarding-rg \
+#     --location eastus \
+#     --environment hr-onboarding-env \
+#     --source . \
+#     --target-port 8000 \
+#     --ingress external \
+#     --env-vars GROQ_API_KEY=secretref:groq-api-key
+
+properties:
+  managedEnvironmentId: /subscriptions/<SUBSCRIPTION_ID>/resourceGroups/hr-onboarding-rg/providers/Microsoft.App/managedEnvironments/hr-onboarding-env
+
+  configuration:
+    ingress:
+      external: true
+      targetPort: 8000
+      transport: http
+      allowInsecure: false
+
+    secrets:
+      - name: groq-api-key
+        value: ""        # filled by az CLI or Azure Portal → Secrets
+
+  template:
+    containers:
+      - name: hr-onboarding-bot
+        image: <ACR_NAME>.azurecr.io/hr-onboarding-bot:latest
+        resources:
+          cpu: 0.5
+          memory: 1Gi
+        env:
+          - name: GROQ_API_KEY
+            secretRef: groq-api-key
+          - name: PYTHONUNBUFFERED
+            value: "1"
+
+    scale:
+      minReplicas: 1
+      maxReplicas: 3
+      rules:
+        - name: http-scaling
+          http:
+            metadata:
+              concurrentRequests: "10"

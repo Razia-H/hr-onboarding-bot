@@ -1,0 +1,19 @@
+Orientation:
+- New hire orientation occurs every Monday at 9:00 AM.
+- Orientation includes HR paperwork, IT setup, and a company overview.
+
+Manager Introduction:
+- Employees meet their manager on Day 1 unless otherwise scheduled.
+- Managers provide a 30-day onboarding plan.
+
+Team Integration:
+- New hires are assigned a team buddy for their first month.
+- Weekly check-ins are recommended during the first 90 days.
+
+Work Hours & Remote Policy:
+- Standard work hours are 9 AM to 5 PM, Monday through Friday.
+- Remote work is allowed with manager approval.
+
+General Questions:
+- HR can be contacted at hr@company.com for policy questions.
+- IT support is available at support@company.com.

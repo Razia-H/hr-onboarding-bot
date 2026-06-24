@@ -1,0 +1,18 @@
+Laptop Provisioning:
+- New hires receive a company-issued laptop on their first day.
+- Standard models include Windows-based devices with pre-installed security tools.
+- Replacement devices are issued within 24–48 hours if hardware issues occur.
+
+Account Setup:
+- Email, Slack, and internal portal accounts are created 48 hours before the start date.
+- Password reset links are sent to the employee’s personal email.
+
+VPN & Remote Access:
+- The company uses a secure VPN client for remote access.
+- VPN credentials are activated on Day 1.
+- Multi-factor authentication (MFA) is required for all remote logins.
+
+Security Requirements:
+- Employees must complete the cybersecurity training within the first 7 days.
+- Device encryption is mandatory.
+- External storage devices are restricted unless approved by IT.
