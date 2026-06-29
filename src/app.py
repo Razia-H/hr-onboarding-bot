@@ -2,31 +2,22 @@
 app.py
 ------
 FastAPI web interface for the HR Onboarding Assistant.
-
-Endpoints:
-  GET  /          → Serves the chat UI (inline HTML)
-  POST /chat      → Accepts {message, session_id} → returns {response, session_id, domain}
-  GET  /health    → Liveness check
-  GET  /history   → Returns conversation history for a session
-
-Run:
-  uvicorn app:app --reload --port 8000
+RAG index is pre-built on startup so first request is fast.
 """
+
+import sys
+import os
+sys.path.insert(0, os.path.dirname(__file__))
 
 import uuid
 import logging
-from pathlib import Path
 from datetime import datetime
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-from hr_onboarding import CoordinatorAgent
-
-# ---------------------------------------------------------------------------
-# App setup
-# ---------------------------------------------------------------------------
+from hr_onboarding import CoordinatorAgent, get_rag
 
 log = logging.getLogger("app")
 
@@ -36,8 +27,15 @@ app = FastAPI(
     version="2.0.0",
 )
 
-# In-memory session store: session_id → CoordinatorAgent instance
 _sessions: dict[str, CoordinatorAgent] = {}
+
+
+@app.on_event("startup")
+def startup_event():
+    """Pre-build the RAG index when the app starts so first request is fast."""
+    log.info("Pre-building RAG index on startup...")
+    get_rag()
+    log.info("RAG index ready.")
 
 
 def get_session(session_id: str) -> CoordinatorAgent:
@@ -47,13 +45,9 @@ def get_session(session_id: str) -> CoordinatorAgent:
     return _sessions[session_id]
 
 
-# ---------------------------------------------------------------------------
-# Pydantic models
-# ---------------------------------------------------------------------------
-
 class ChatRequest(BaseModel):
     message: str
-    session_id: str | None = None   # client can omit; we'll generate one
+    session_id: str | None = None
 
 
 class ChatResponse(BaseModel):
@@ -68,10 +62,6 @@ class HistoryResponse(BaseModel):
     memory: dict
 
 
-# ---------------------------------------------------------------------------
-# Routes
-# ---------------------------------------------------------------------------
-
 @app.get("/health")
 def health():
     return {"status": "ok", "sessions_active": len(_sessions)}
@@ -81,12 +71,9 @@ def health():
 def chat(req: ChatRequest):
     if not req.message.strip():
         raise HTTPException(status_code=400, detail="Message cannot be empty.")
-
     session_id = req.session_id or str(uuid.uuid4())
     coordinator = get_session(session_id)
-
     response = coordinator.handle_user_message(req.message)
-
     return ChatResponse(
         response=response,
         session_id=session_id,
@@ -110,10 +97,6 @@ def history(session_id: str):
 def index():
     return HTML_PAGE
 
-
-# ---------------------------------------------------------------------------
-# Inline chat UI
-# ---------------------------------------------------------------------------
 
 HTML_PAGE = """<!DOCTYPE html>
 <html lang="en">
@@ -161,7 +144,6 @@ HTML_PAGE = """<!DOCTYPE html>
     }
     header h1 { font-size: 17px; font-weight: 600; color: #f1f5f9; }
     header p  { font-size: 12px; color: #94a3b8; }
-
     #messages {
       flex: 1;
       overflow-y: auto;
@@ -190,12 +172,6 @@ HTML_PAGE = """<!DOCTYPE html>
       color: #e2e8f0;
       border-bottom-left-radius: 4px;
     }
-    .msg.bot .routing-tag {
-      font-size: 11px;
-      color: #94a3b8;
-      margin-bottom: 6px;
-      font-style: italic;
-    }
     .typing {
       align-self: flex-start;
       background: #273449;
@@ -218,7 +194,6 @@ HTML_PAGE = """<!DOCTYPE html>
       0%, 80%, 100% { transform: translateY(0); }
       40%           { transform: translateY(-6px); }
     }
-
     footer {
       padding: 16px 20px;
       border-top: 1px solid #334155;
@@ -251,7 +226,6 @@ HTML_PAGE = """<!DOCTYPE html>
     }
     #send:hover { background: #4f46e5; }
     #send:disabled { background: #334155; cursor: not-allowed; }
-
     .suggestions {
       display: flex;
       flex-wrap: wrap;
@@ -280,39 +254,30 @@ HTML_PAGE = """<!DOCTYPE html>
         <p>Powered by multi-agent AI · Ask me anything about your first week</p>
       </div>
     </header>
-
     <div id="messages">
-      <div class="msg bot">
-        <div class="routing-tag">System</div>
-        Welcome! I'm your HR Onboarding Assistant. I can help you with IT setup, company benefits, team introductions, and scheduling. What would you like to know?
-      </div>
+      <div class="msg bot">Welcome! I am your HR Onboarding Assistant. I can help you with IT setup, company benefits, team introductions, and scheduling. What would you like to know?</div>
     </div>
-
     <div class="typing" id="typing">
       <span></span><span></span><span></span>
     </div>
-
     <div class="suggestions" id="suggestions">
       <div class="chip" onclick="sendChip(this)">When will my laptop be ready?</div>
       <div class="chip" onclick="sendChip(this)">How much PTO do I get?</div>
       <div class="chip" onclick="sendChip(this)">When is orientation?</div>
       <div class="chip" onclick="sendChip(this)">How does the 401k match work?</div>
     </div>
-
     <footer>
-      <input id="input" type="text" placeholder="Ask a question about your onboarding…" autocomplete="off"/>
+      <input id="input" type="text" placeholder="Ask a question about your onboarding..." autocomplete="off"/>
       <button id="send" onclick="sendMessage()">Send</button>
     </footer>
   </div>
-
   <script>
     let sessionId = null;
-
-    const input   = document.getElementById('input');
-    const send    = document.getElementById('send');
-    const msgs    = document.getElementById('messages');
-    const typing  = document.getElementById('typing');
-    const sugBox  = document.getElementById('suggestions');
+    const input  = document.getElementById('input');
+    const send   = document.getElementById('send');
+    const msgs   = document.getElementById('messages');
+    const typing = document.getElementById('typing');
+    const sugBox = document.getElementById('suggestions');
 
     input.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
 
@@ -324,26 +289,8 @@ HTML_PAGE = """<!DOCTYPE html>
 
     function addMessage(text, role) {
       const div = document.createElement('div');
-      div.className = `msg ${role}`;
-
-      if (role === 'bot') {
-        // Strip routing tag from display
-        const tagMatch = text.match(/^\[Routed to: ([^\]]+)\]\\n\\n([\s\S]*)/);
-        if (tagMatch) {
-          const tag = document.createElement('div');
-          tag.className = 'routing-tag';
-          tag.textContent = '→ ' + tagMatch[1];
-          div.appendChild(tag);
-          const body = document.createElement('span');
-          body.textContent = tagMatch[2];
-          div.appendChild(body);
-        } else {
-          div.textContent = text;
-        }
-      } else {
-        div.textContent = text;
-      }
-
+      div.className = 'msg ' + role;
+      div.textContent = text;
       msgs.appendChild(div);
       msgs.scrollTop = msgs.scrollHeight;
     }
@@ -351,14 +298,11 @@ HTML_PAGE = """<!DOCTYPE html>
     async function sendMessage() {
       const text = input.value.trim();
       if (!text) return;
-
       input.value = '';
       send.disabled = true;
       addMessage(text, 'user');
-
       typing.style.display = 'block';
       msgs.scrollTop = msgs.scrollHeight;
-
       try {
         const res = await fetch('/chat', {
           method: 'POST',
@@ -373,7 +317,6 @@ HTML_PAGE = """<!DOCTYPE html>
         typing.style.display = 'none';
         addMessage('Sorry, something went wrong. Please try again.', 'bot');
       }
-
       send.disabled = false;
       input.focus();
     }
